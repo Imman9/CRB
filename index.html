@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CRB Score Check App</title>
+    <script src="https://cdn.jsdelivr.net/npm/lottie-web@5.12.2/build/player/lottie.min.js"></script>
+    <script src="https://unpkg.com/intasend-inlinejs-sdk@3.0.5/build/intasend-inline.js"></script>
+    <style>
+      body {
+        margin: 0;
+        font-family: "Segoe UI", Arial, sans-serif;
+        background-color: #f5f5dc;
+        min-height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        color: #333;
+      }
+
+      .screen {
+        display: none;
+        width: 90%;
+        max-width: 500px;
+        padding: 30px;
+        text-align: center;
+        position: relative;
+        background: #fff;
+        border-radius: 15px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        animation: fadeIn 0.5s ease-in;
+      }
+
+      .screen.active {
+        display: block;
+      }
+
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: translateY(20px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      .app-icon {
+        width: 120px;
+        height: 120px;
+        background: white;
+        margin: 20px auto;
+        position: relative;
+        border: 3px solid #333;
+        border-radius: 12px;
+        transition: transform 0.3s ease;
+      }
+
+      .app-icon:hover {
+        transform: scale(1.05);
+      }
+
+      .app-icon::before {
+        content: "✍🔍🧹||||";
+        font-size: 30px;
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        color: #333;
+      }
+
+      h1,
+      h2 {
+        color: #2c3e50;
+        font-weight: 600;
+        margin: 15px 0;
+      }
+
+      h1 {
+        font-size: 2em;
+      }
+
+      h2 {
+        font-size: 1.5em;
+      }
+
+      input,
+      select,
+      textarea {
+        width: 100%;
+        max-width: 320px;
+        padding: 12px;
+        margin: 12px 0;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        box-sizing: border-box;
+        font-size: 1em;
+        transition: border-color 0.3s ease, box-shadow 0.3s ease;
+      }
+
+      input:focus,
+      select:focus,
+      textarea:focus {
+        border-color: #4caf50;
+        box-shadow: 0 0 5px rgba(76, 175, 80, 0.3);
+        outline: none;
+      }
+
+      button {
+        padding: 12px 24px;
+        background-color: #4caf50;
+        color: white;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        font-size: 1em;
+        font-weight: 500;
+        margin: 10px;
+        transition: background-color 0.3s ease, transform 0.2s ease;
+      }
+
+      button:hover {
+        background-color: #45a049;
+        transform: translateY(-2px);
+      }
+
+      button:disabled {
+        background-color: #cccccc;
+        cursor: not-allowed;
+        transform: none;
+      }
+
+      .back-btn {
+        position: absolute;
+        top: 15px;
+        left: 15px;
+        background-color: #ff4444;
+      }
+
+      .back-btn:hover {
+        background-color: #e53935;
+      }
+
+      .error {
+        color: #e74c3c;
+        font-size: 0.9em;
+        margin: 10px 0;
+        background: #ffe6e6;
+        padding: 8px;
+        border-radius: 5px;
+      }
+
+      .loader {
+        width: 40px;
+        height: 40px;
+        border: 5px solid #f3f3f3;
+        border-top: 5px solid #4caf50;
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+        margin: 20px auto;
+      }
+
+      .branded-loader {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .hidden {
+        display: none;
+      }
+
+      @keyframes spin {
+        0% {
+          transform: rotate(0deg);
+        }
+        100% {
+          transform: rotate(360deg);
+        }
+      }
+
+      .splash-content {
+        text-align: center;
+        padding: 20px;
+      }
+
+      .policy-iframe {
+        width: 100%;
+        height: 300px;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        margin: 15px 0;
+      }
+
+      .payment-message {
+        background-color: #2c3e50;
+        color: white;
+        padding: 15px;
+        border-radius: 8px;
+        margin: 15px 0;
+        font-size: 1em;
+        line-height: 1.5;
+      }
+
+      #result-content {
+        font-size: 1.2em;
+        margin: 20px 0;
+        padding: 10px;
+        border-radius: 8px;
+      }
+
+      #result-content.negative {
+        color: #e74c3c;
+        background: #ffe6e6;
+      }
+
+      #result-content.positive {
+        color: #27ae60;
+        background: #e6f3e6;
+      }
+
+      .fireworks {
+        position: absolute;
+        width: 120px;
+        height: 120px;
+      }
+
+      #fireworks-left {
+        top: 15px;
+        left: 15px;
+      }
+
+      #fireworks-right {
+        top: 15px;
+        right: 15px;
+      }
+
+      label {
+        display: inline-block;
+        margin: 10px 15px;
+        font-size: 1em;
+        color: #2c3e50;
+      }
+
+      p {
+        font-size: 1em;
+        color: #555;
+        margin: 10px 0;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Splash Screen -->
+    <div id="splash-screen" class="screen active">
+      <div class="splash-content">
+        <div class="app-icon"></div>
+        <h1>CRB Score Check</h1>
+        <div class="loader"></div>
+      </div>
+    </div>
+
+    <!-- Sign-Up / Login Screen -->
+    <div id="auth-screen" class="screen">
+      <div class="app-icon"></div>
+      <h2>Sign Up / Login</h2>
+      <input
+        type="text"
+        id="auth-input"
+        placeholder="Email or Phone Number"
+        required
+      />
+      <input type="password" id="password" placeholder="Password" required />
+      <button onclick="submitAuth()">Submit</button>
+      <div id="auth-error" class="error"></div>
+    </div>
+
+    <!-- OTP Verification Screen -->
+    <div id="otp-screen" class="screen">
+      <button class="back-btn" onclick="goBack('auth-screen')">Back</button>
+      <div class="app-icon"></div>
+      <h2>Verify OTP</h2>
+      <p>Enter the 6-digit code sent via notification</p>
+      <input
+        type="text"
+        id="otp-input"
+        placeholder="Enter OTP"
+        maxlength="6"
+        required
+      />
+      <p>Time remaining: <span id="otp-timer">58</span> seconds</p>
+      <button onclick="verifyOTP()">Verify</button>
+      <button id="resend-otp" onclick="resendOTP()" disabled>Resend OTP</button>
+      <div id="otp-error" class="error"></div>
+      <div id="otp-loading" class="loader hidden"></div>
+    </div>
+
+    <!-- Registration Screen -->
+    <div id="register-screen" class="screen">
+      <button class="back-btn" onclick="goBack('auth-screen')">Back</button>
+      <div class="app-icon"></div>
+      <h2>Registration</h2>
+      <input type="text" id="first-name" placeholder="First Name" required />
+      <input type="text" id="middle-name" placeholder="Middle Name" />
+      <input type="text" id="last-name" placeholder="Last Name" required />
+      <input type="email" id="reg-email" placeholder="Email" required />
+      <input
+        type="password"
+        id="reg-password"
+        placeholder="Password"
+        required
+      />
+      <select id="dob-day" required>
+        <option value="">Day</option>
+      </select>
+      <select id="dob-month" required>
+        <option value="">Month</option>
+      </select>
+      <select id="dob-year" required>
+        <option value="">Year</option>
+      </select>
+      <input
+        type="text"
+        id="phone"
+        placeholder="Phone Number (10 digits)"
+        maxlength="10"
+        required
+      />
+      <input
+        type="text"
+        id="id-number"
+        placeholder="ID Number (8 digits)"
+        maxlength="8"
+        required
+      />
+      <p>Do you have any outstanding loan amount?</p>
+      <label><input type="radio" name="loan" value="yes" required /> Yes</label>
+      <label><input type="radio" name="loan" value="no" /> No</label>
+      <button onclick="submitRegistration()">Submit</button>
+      <div id="reg-error" class="error"></div>
+      <div id="reg-loading" class="loader hidden"></div>
+    </div>
+
+    <!-- Privacy Policy Screen -->
+    <div id="privacy-screen" class="screen">
+      <button class="back-btn" onclick="goBack('register-screen')">Back</button>
+      <div class="app-icon"></div>
+      <h2>Privacy Policy</h2>
+      <iframe
+        src="https://crbscorereportcheck.blogspot.com/2024/07/crb-score-report-check.html"
+        class="policy-iframe"
+      ></iframe>
+      <label
+        ><input type="radio" id="policy-agree" required /> I agree to the
+        policy</label
+      >
+      <button onclick="proceedToPayment()">Proceed</button>
+      <div id="policy-error" class="error"></div>
+    </div>
+
+    <!-- Payment Screen -->
+    <div id="payment-screen" class="screen">
+      <button class="back-btn" onclick="goBack('privacy-screen')">Back</button>
+      <div class="app-icon"></div>
+      <h2>Payment</h2>
+      <div class="payment-message">
+        <p>
+          PAY <span id="payment-amount"></span> KES VIA M-PESA TO GET YOUR CRB
+          STATUS RESULTS
+        </p>
+        <input
+          type="tel"
+          id="mpesa-phone"
+          placeholder="Enter M-Pesa phone number (+2547XXXXX)"
+          pattern="\+2547[0-9]{8}"
+          required
+        />
+        <button id="payButton">Pay via M-Pesa</button>
+      </div>
+      <div id="payment-error" class="error"></div>
+      <div id="payment-loading" class="loader hidden"></div>
+      <button onclick="optOut()">Opt Out</button>
+    </div>
+
+    <!-- Result Screen -->
+    <div id="result-screen" class="screen">
+      <button class="back-btn" onclick="goBack('payment-screen')">Back</button>
+      <div class="app-icon"></div>
+      <h2>CRB Status Result</h2>
+      <div id="result-content"></div>
+      <div id="fireworks-left" class="fireworks"></div>
+      <div id="fireworks-right" class="fireworks"></div>
+      <div id="result-loading" class="branded-loader hidden">
+        <div class="app-icon"></div>
+        <p id="loading-message"></p>
+      </div>
+    </div>
+
+    <script src="script.js"></script>
+  </body>
+</html>
